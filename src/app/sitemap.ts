@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
 import { locales, siteUrl } from "@/lib/site";
 
-// Public pages only. Admin, login, booking tokens and manage pages are deliberately excluded.
-const paths = ["", "/services", "/quote"];
+// Public pages only. Admin, login, job tokens, print and manage pages are deliberately excluded.
+const paths = ["", "/services", "/request"];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return paths.flatMap((p) =>

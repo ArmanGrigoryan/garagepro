@@ -17,16 +17,18 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/[l
   const items = [
     ["", n.dashboard],
     ["/requests", n.requests],
-    ["/dispatch", n.dispatch],
-    ...(user.role === "OWNER" ? [["/pricing", n.pricing], ["/teams", n.teams], ["/activity", n.activity]] : []),
+    ["/board", n.board],
+    ["/parts", n.parts],
+    ["/customers", n.customers],
+    ...(user.role === "OWNER" ? [["/catalogue", n.catalogue], ["/activity", n.activity]] : []),
   ];
   async function out() {
     "use server";
     await signOut({ redirectTo: `/${lang}/login` });
   }
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 md:grid md:grid-cols-[200px_1fr] md:gap-8">
-      <aside className="mb-6 md:mb-0">
+    <div className="mx-auto max-w-6xl px-4 py-8 md:grid md:grid-cols-[210px_1fr] md:gap-8">
+      <aside className="mb-6 md:mb-0 no-print">
         <p className="mb-3 text-sm text-muted">{user.name} · {user.role}</p>
         <nav aria-label="Admin" className="flex flex-wrap gap-2 md:flex-col">
           {items.map(([href, label]) => (
