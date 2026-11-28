@@ -1,10 +1,10 @@
 # PROJECT_STATUS – 11 GaragePro
 
-**Status:** in deployment (see Links once filled). Core scope complete except the limitations below.
+**Status:** complete except the limitations below.
 
 ## Links
 - Repo: https://github.com/ArmanGrigoryan/garagepro (branch `main`)
-- Live demo: (set after deploy)
+- Live demo: https://garagepro-delta.vercel.app (Vercel Hobby + Neon free Postgres)
 - Demo logins (fake): `owner@garagepro.demo` (owner), `mechanic@garagepro.demo` (staff), password `demo1234`
 
 ## Architecture
@@ -13,6 +13,7 @@ Same foundation as 01-10, new domain: ServiceItem, Part (stock), Mechanic, Custo
 ## Verified (actually run)
 - `npx vitest run`: 29 passed (14 rules unit tests, 15 integration tests: request validation, customer/vehicle reuse, conversion, parts reservation, no oversell under 4 simultaneous orders, cancel restocks, totals incl. 21% VAT, locking after approval, full journey with invoice snapshot, no cancel after repair starts).
 - Playwright e2e locally: 5 passed (EN/NL/FR home, sitemap/robots, login guard and owner-only pages, full journey request -> work order -> estimate -> customer approval -> repair -> invoice with stock reservation and matching totals, masked plate, 404, server-side date validation).
+- Playwright e2e against the production URL: 5 passed.
 - `npm run build`, `npx tsc --noEmit`, `npx eslint src` clean; `node scripts/check-i18n.mjs` ok.
 
 ## Known limitations
