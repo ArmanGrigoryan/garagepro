@@ -1,0 +1,195 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  OWNER
+  STAFF // mechanics and the front desk
+}
+
+enum RequestStatus {
+  NEW
+  CONVERTED
+  DECLINED
+}
+
+// RECEIVED -> DIAGNOSING -> AWAITING_APPROVAL -> APPROVED -> IN_REPAIR -> READY -> COMPLETED. CANCELLED before repair starts.
+enum OrderStatus {
+  RECEIVED
+  DIAGNOSING
+  AWAITING_APPROVAL
+  APPROVED
+  IN_REPAIR
+  READY
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role     @default(STAFF)
+  createdAt    DateTime @default(now())
+  mechanic     Mechanic?
+}
+
+model Mechanic {
+  id     String      @id @default(cuid())
+  name   String
+  userId String?     @unique
+  user   User?       @relation(fields: [userId], references: [id])
+  active Boolean     @default(true)
+  orders WorkOrder[]
+}
+
+model ServiceItem {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  nameEn      String
+  nameNl      String
+  nameFr      String
+  descEn      String
+  descNl      String
+  descFr      String
+  labourHours Decimal  @db.Decimal(4, 1)
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  requests    Request[]
+}
+
+model Part {
+  id         String          @id @default(cuid())
+  sku        String          @unique
+  name       String
+  priceCents Int
+  stock      Int
+  lowStockAt Int             @default(3)
+  lines      WorkOrderPart[]
+}
+
+model Customer {
+  id        String    @id @default(cuid())
+  name      String
+  email     String    @unique
+  phone     String?
+  createdAt DateTime  @default(now())
+  vehicles  Vehicle[]
+  requests  Request[]
+  orders    WorkOrder[]
+}
+
+// The registration identifier is stored for the workshop but never shown in full on public pages.
+model Vehicle {
+  id         String      @id @default(cuid())
+  customerId String
+  customer   Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  make       String
+  model      String
+  year       Int
+  plate      String
+  requests   Request[]
+  orders     WorkOrder[]
+
+  @@unique([customerId, plate])
+}
+
+model Request {
+  id            String        @id @default(cuid())
+  requestNo     Int           @unique @default(autoincrement())
+  token         String        @unique
+  status        RequestStatus @default(NEW)
+  customerId    String
+  customer      Customer      @relation(fields: [customerId], references: [id])
+  vehicleId     String
+  vehicle       Vehicle       @relation(fields: [vehicleId], references: [id])
+  serviceId     String?
+  service       ServiceItem?  @relation(fields: [serviceId], references: [id])
+  description   String
+  preferredDate DateTime      @db.Date
+  locale        String        @default("en")
+  createdAt     DateTime      @default(now())
+  order         WorkOrder?
+}
+
+model WorkOrder {
+  id          String      @id @default(cuid())
+  orderNo     Int         @unique @default(autoincrement())
+  token       String      @unique
+  status      OrderStatus @default(RECEIVED)
+  requestId   String?     @unique
+  request     Request?    @relation(fields: [requestId], references: [id])
+  customerId  String
+  customer    Customer    @relation(fields: [customerId], references: [id])
+  vehicleId   String
+  vehicle     Vehicle     @relation(fields: [vehicleId], references: [id])
+  mechanicId  String?
+  mechanic    Mechanic?   @relation(fields: [mechanicId], references: [id])
+  summary     String
+  dueDate     DateTime    @db.Date
+  approvedAt  DateTime?
+  createdAt   DateTime    @default(now())
+  completedAt DateTime?
+  labour      WorkOrderLabour[]
+  parts       WorkOrderPart[]
+  invoice     Invoice?
+
+  @@index([status, dueDate])
+}
+
+model WorkOrderLabour {
+  id          String    @id @default(cuid())
+  orderId     String
+  order       WorkOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  description String
+  hoursTenths Int // hours x 10, e.g. 15 = 1.5 h
+  rateCents   Int // hourly rate at the time it was added
+}
+
+model WorkOrderPart {
+  id             String    @id @default(cuid())
+  orderId        String
+  order          WorkOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  partId         String
+  part           Part      @relation(fields: [partId], references: [id])
+  quantity       Int
+  unitPriceCents Int // price at the time it was added
+}
+
+// Demo invoice: totals are a snapshot taken when the order is completed. No payment is processed.
+model Invoice {
+  id            String    @id @default(cuid())
+  invoiceNo     Int       @unique @default(autoincrement())
+  orderId       String    @unique
+  order         WorkOrder @relation(fields: [orderId], references: [id])
+  labourCents   Int
+  partsCents    Int
+  subtotalCents Int
+  vatCents      Int
+  totalCents    Int
+  issuedAt      DateTime  @default(now())
+}
+
+// Single-row settings (id = 1).
+model Setting {
+  id              Int @id
+  labourRateCents Int @default(6500) // per hour, excluding VAT
+  vatBp           Int @default(2100) // 21.00 %
+  defaultDueDays  Int @default(3)
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  actor     String
+  action    String
+  entity    String
+  entityId  String?
+  detail    String?
+  createdAt DateTime @default(now())
+}
